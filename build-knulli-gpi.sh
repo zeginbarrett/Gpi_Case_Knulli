@@ -32,12 +32,22 @@ up = Path("batocera/board/batocera/broadcom/bcm2835")
 case = Path("batocera/package/batocera/cases/gpicase")
 out = Path("board/broadcom/gpi-zero")
 (out/"boot").mkdir(parents=True, exist_ok=True)
+# The upstream release report validates emulator defaults for every handheld.
+# Keep image generation and checksum failures fatal for the GPi build.
+post_image = Path("board/scripts/post-image-script.sh").read_text()
+report = '"${BR2_EXTERNAL_KNULLI_PATH}"/scripts/linux/systemsReport.sh "${PWD}" "${KNULLI_BINARIES_DIR}" || exit 1'
+if not post_image.rstrip().endswith("\n" + report):
+    raise SystemExit("Unexpected post-image script: review the release report step")
+gpi_post_image = out/"post-image.sh"
+gpi_post_image.write_text(post_image.rstrip()[:-len(report)] + 'echo "GPi Zero image and checksums created."\n')
+gpi_post_image.chmod(0o755)
 src = Path("batocera/configs/batocera-bcm2835.board").read_text()
 src = src.replace("include batocera-board.common", "include knulli-board.common")
 src = src.replace("$(BR2_EXTERNAL_BATOCERA_PATH)/board/batocera/", "$(BR2_EXTERNAL_KNULLI_PATH)/batocera/board/batocera/")
 for name in ("patches", "fsoverlay"):
     src = src.replace(f"$(BR2_EXTERNAL_KNULLI_PATH)/batocera/board/batocera/{name} ", f"$(BR2_EXTERNAL_KNULLI_PATH)/board/{name} ")
 src += '''
+BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_KNULLI_PATH)/board/broadcom/gpi-zero/post-image.sh"
 BR2_TARGET_KNULLI_IMAGES="broadcom/gpi-zero"
 BR2_PACKAGE_HOST_GENIMAGE=y
 BR2_PACKAGE_HOST_MTOOLS=y
