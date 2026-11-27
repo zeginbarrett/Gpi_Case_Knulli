@@ -23,6 +23,8 @@ if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
 fi
 [[ $(git rev-parse HEAD) == "$revision" ]] || { echo "Unexpected checkout at $src"; exit 1; }
 git submodule update --init --depth 1 --jobs 2
+# This revision uses the SDL dependencies in KNULLI's VaixTerm recipe.
+sed -i 's/^VAIXTERM_VERSION = main$/VAIXTERM_VERSION = 013e685b775ec4aa5a69a1b35c8fe64b6b4c13bd/' package/utils/vaixterm/vaixterm.mk
 cp batocera/package/batocera/core/batocera-configgen/configs/configgen-defaults-bcm2835.yml package/system/knulli-configgen/configs/
 python3 - <<'PY'
 from pathlib import Path
